@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA 2026 Live Score Dashboard</title>
+    
+    <!-- CSS Section (Normally this goes in style.css) -->
+    <style>
+        /* Basic reset to remove default margins */
+        body, h1, h2, h3, p {
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Dark Theme Body */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212; /* Dark background */
+            color: #ffffff; /* White text for contrast */
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh; /* Make body take full height of screen */
+        }
+
+        /* Header Styling */
+        header {
+            background-color: #1f1f1f; /* Slightly lighter dark gray */
+            text-align: center;
+            padding: 20px;
+            border-bottom: 2px solid #4CAF50; /* Green accent line */
+        }
+
+        header h1 {
+            color: #4CAF50; /* Green text for title */
+        }
+
+        /* Main Content Container */
+        main {
+            flex: 1; /* This pushes the footer to the bottom */
+            padding: 30px;
+            text-align: center;
+        }
+
+        /* Grid for Match Cards */
+        #match-container {
+            display: flex;
+            flex-wrap: wrap; /* Allows cards to wrap to next line on small screens */
+            justify-content: center; /* Center the cards */
+            gap: 20px; /* Space between cards */
+            margin-top: 20px;
+        }
+
+        /* Simple Card Design */
+        .card {
+            background-color: #2c2c2c;
+            border-radius: 8px; /* Rounded corners */
+            width: 320px; /* Fixed width for standard card size */
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); /* Soft shadow */
+            transition: transform 0.3s; /* Smooth transition for hover */
+        }
+
+        /* Simple Hover Effect */
+        .card:hover {
+            transform: translateY(-5px); /* Move up slightly when mouse hovers */
+            background-color: #333333; /* Slightly lighter on hover */
+        }
+
+        /* Team Names Styling */
+        .teams {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        /* Score Styling */
+        .score {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffeb3b; /* Yellow color for score */
+            margin: 15px 0;
+        }
+
+        /* Match Status Styling */
+        .status {
+            background-color: #4CAF50; /* Green background */
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: inline-block;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        /* Schedule Information */
+        .schedule {
+            font-size: 14px;
+            color: #cccccc; /* Light gray text */
+            margin-top: 5px;
+        }
+
+        /* Footer Styling */
+        footer {
+            background-color: #1f1f1f;
+            text-align: center;
+            padding: 15px;
+            margin-top: auto; /* Pushes footer to bottom */
+            border-top: 1px solid #333;
+        }
+
+        footer p {
+            font-size: 14px;
+            color: #888888;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <h1>FIFA 2026 Live Score Dashboard</h1>
+    </header>
+
+    <!-- Main Content Section -->
+    <main>
+        <h2>Today's Matches</h2>
+        <!-- This div will be filled with data from JavaScript -->
+        <div id="match-container">
+            <p>Loading live scores...</p>
+        </div>
+    </main>
+
+    <!-- Footer Section -->
+    <footer>
+        <p>Developed by Galib</p>
+    </footer>
+
+    <!-- JavaScript Section (Normally this goes in script.js) -->
+    <script>
+        // Store the API link in an easy-to-read variable
+        const apiLink = "https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=2026-06-15&s=Soccer";
+        
+        // Find the HTML element where we will put the match cards
+        const displayArea = document.getElementById("match-container");
+
+        // Function to fetch data from the API
+        async function fetchFootballData() {
+            try {
+                // Fetch the data from the internet
+                const response = await fetch(apiLink);
+                
+                // Convert the response to JSON format (easier to read in JavaScript)
+                const data = await response.json();
+
+                // Send the events list to our display function
+                showMatchesOnScreen(data.events);
+                
+            } catch (error) {
+                // If there is an error (like no internet), show this message
+                displayArea.innerHTML = "<p>Sorry, there was an error loading the matches.</p>";
+                console.log("Error details:", error);
+            }
+        }
+
+        // Function to display the match data on the HTML page
+        function showMatchesOnScreen(matchList) {
+            // First, clear the "Loading live scores..." text
+            displayArea.innerHTML = "";
+
+            // Check if there are no matches
+            if (matchList === null || matchList.length === 0) {
+                displayArea.innerHTML = "<p>No matches are scheduled for this date.</p>";
+                return; // Stop the function here
+            }
+
+            // Create a variable to hold all our new HTML code
+            let finalHTML = "";
+
+            // Loop through each match in the list
+            for (let i = 0; i < matchList.length; i++) {
+                let currentMatch = matchList[i];
+
+                // 1. Get Team Names
+                let team1 = currentMatch.strHomeTeam;
+                let team2 = currentMatch.strAwayTeam;
+
+                // 2. Get Scores. If the score is null (match hasn't started), show "0" or "-"
+                let score1 = currentMatch.intHomeScore;
+                let score2 = currentMatch.intAwayScore;
+                
+                if (score1 === null) score1 = "-";
+                if (score2 === null) score2 = "-";
+
+                // 3. Get Match Status (e.g., "Match Finished", "Not Started")
+                let matchStatus = currentMatch.strStatus;
+                if (matchStatus === null || matchStatus === "") {
+                    matchStatus = "Upcoming"; // Default text if status is empty
+                }
+
+                // 4. Time Conversion Setup (Converting UTC to Bangladesh Time)
+                let matchDateString = currentMatch.dateEvent; // Example: "2026-06-15"
+                let matchTimeString = currentMatch.strTime;   // Example: "14:00:00"
+
+                // Create a standard Date object by combining date and time with 'Z' for UTC time zone
+                let combinedDateTime = new Date(matchDateString + "T" + matchTimeString + "Z");
+
+                // Convert to Bangladesh Time (Asia/Dhaka)
+                let bdDate = combinedDateTime.toLocaleDateString('en-US', { 
+                    timeZone: 'Asia/Dhaka', 
+                    month: 'short', 
+                    day: 'numeric', 
+                    year: 'numeric' 
+                });
+
+                let bdTime = combinedDateTime.toLocaleTimeString('en-US', { 
+                    timeZone: 'Asia/Dhaka', 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+
+                // 5. Build the HTML for the card using string interpolation (backticks)
+                let cardHTML = `
+                    <div class="card">
+                        <div class="teams">${team1} VS ${team2}</div>
+                        <div class="status">${matchStatus}</div>
+                        <div class="score">${score1} - ${score2}</div>
+                        <div class="schedule">Date: ${bdDate}</div>
+                        <div class="schedule">Time: ${bdTime} (BD Time)</div>
+                    </div>
+                `;
+
+                // Add this card to our final HTML string
+                finalHTML = finalHTML + cardHTML;
+            }
+
+            // Put all the generated HTML inside the container on the screen
+            displayArea.innerHTML = finalHTML;
+        }
+
+        // Call the function to start everything when the page loads
+        fetchFootballData();
+
+    </script>
+</body>
+</html>
